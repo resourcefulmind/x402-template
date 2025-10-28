@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { Connection } from '@solana/web3.js';
+import transactionStorage from './lib/transaction-storage';
 
 const USDC_DEVNET_MINT = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';
 const TREASURY_ADDRESS = 'CmGgLQL36Y9ubtTsy2zmE46TAxwCBm66onZmPPhUWNqv';
 const REQUIRED_AMOUNT = '10000'; // 0.01 USDC in micro-units
-const RPC_ENDPOINT = 'https://api.devnet.solana.com';
 const FEE_PAYER = '2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4';
+const FACILITATOR_BASE_URL = process.env.FACILITATOR_URL || 'http://localhost:3000/api/facilitator';
 
 // Custom Solana paywall HTML
 const customSolanaPaywallHtml = `
@@ -497,33 +497,28 @@ const customSolanaPaywallHtml = `
 </html>
 `;
 
-// Verified transactions cache (in production, use Redis or a database)
-const verifiedTransactions = new Set<string>();
+// Note: Transaction storage is handled by lib/transaction-storage.ts
+// This provides file-based persistence for verified transactions
+// For production at scale, consider upgrading to Redis or a distributed cache
 
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // Only protect /protected routes
   if (!pathname.startsWith('/protected')) {
     return NextResponse.next();
   }
 
-  // Check if user has already paid (via cookie)
   const paymentCookie = request.cookies.get('solana_payment_verified');
-  if (paymentCookie) {
-    console.log('✅ User has valid payment cookie, allowing access');
+  if (paymentCookie?.value) {
     return NextResponse.next();
   }
 
-  // Check for X-PAYMENT header
   const paymentHeader = request.headers.get('X-PAYMENT');
 
   if (!paymentHeader) {
-    // No payment provided - return 402 with payment requirements
     const accept = request.headers.get('Accept');
     const userAgent = request.headers.get('User-Agent');
 
-    // If browser, show HTML paywall
     if (accept?.includes('text/html') && userAgent?.includes('Mozilla')) {
       return new NextResponse(customSolanaPaywallHtml, {
         status: 402,
@@ -531,7 +526,6 @@ export default async function proxy(request: NextRequest) {
       });
     }
 
-    // For API clients, return JSON with payment requirements
     return NextResponse.json(
       {
         x402Version: 1,
@@ -564,96 +558,86 @@ export default async function proxy(request: NextRequest) {
     );
   }
 
-  // Parse and verify payment
   try {
     const payment = JSON.parse(paymentHeader);
-    console.log('Received payment:', payment);
 
-    // Validate payment structure
     if (!payment.payload || !payment.payload.signature) {
       throw new Error('Invalid payment structure');
     }
 
-    const { signature, from, to, amount, token } = payment.payload;
+    const { signature, from, to, amount } = payment.payload;
 
-    // Check if already verified
-    if (verifiedTransactions.has(signature)) {
-      console.log('✅ Transaction already verified:', signature);
-      return NextResponse.next();
+    if (await transactionStorage.has(signature)) {
+      const response = NextResponse.next();
+      response.cookies.set('solana_payment_verified', signature, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 86400, // 24 hours
+        path: '/',
+      });
+      return response;
     }
 
-    // Validate payment parameters
-    if (to !== TREASURY_ADDRESS) {
-      return NextResponse.json(
-        {
-          x402Version: 1,
-          error: 'Invalid treasury address',
-          accepts: [],
-        },
-        { status: 402 }
-      );
-    }
+    const paymentRequirements = {
+      scheme: 'exact',
+      network: 'solana-devnet',
+      maxAmountRequired: REQUIRED_AMOUNT,
+      resource: `${request.nextUrl.protocol}//${request.nextUrl.host}${pathname}`,
+      description: 'Access to protected content',
+      payTo: TREASURY_ADDRESS,
+      maxTimeoutSeconds: 60,
+      asset: USDC_DEVNET_MINT,
+    };
 
-    if (token !== USDC_DEVNET_MINT) {
-      return NextResponse.json(
-        {
-          x402Version: 1,
-          error: 'Invalid token mint',
-          accepts: [],
-        },
-        { status: 402 }
-      );
-    }
-
-    if (amount !== REQUIRED_AMOUNT) {
-      return NextResponse.json(
-        {
-          x402Version: 1,
-          error: 'Invalid amount',
-          accepts: [],
-        },
-        { status: 402 }
-      );
-    }
-
-    // Verify transaction on Solana blockchain
-    console.log('Verifying transaction on-chain:', signature);
-    const connection = new Connection(RPC_ENDPOINT, 'confirmed');
-
-    const transaction = await connection.getTransaction(signature, {
-      maxSupportedTransactionVersion: 0,
+    const verifyResponse = await fetch(`${FACILITATOR_BASE_URL}/verify`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        payment,
+        paymentRequirements,
+      }),
     });
 
-    if (!transaction) {
+    if (!verifyResponse.ok) {
+      throw new Error(`Facilitator verification failed: ${verifyResponse.status}`);
+    }
+
+    const verifyResult = await verifyResponse.json();
+
+    if (!verifyResult.isValid) {
       return NextResponse.json(
         {
           x402Version: 1,
-          error: 'Transaction not found on-chain',
+          error: verifyResult.reason || 'Payment verification failed',
           accepts: [],
         },
         { status: 402 }
       );
     }
 
-    // Check if transaction was successful
-    if (transaction.meta?.err) {
-      return NextResponse.json(
-        {
-          x402Version: 1,
-          error: 'Transaction failed on-chain',
-          accepts: [],
+    await transactionStorage.add(signature, { from, to, amount });
+    console.log('Payment verified successfully:', signature);
+
+    try {
+      await fetch(`${FACILITATOR_BASE_URL}/settle`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-        { status: 402 }
-      );
+        body: JSON.stringify({
+          transactionId: verifyResult.transactionId,
+          payment,
+        }),
+      });
+    } catch {
+      // Settlement failed (non-critical)
     }
 
-    // Mark as verified
-    verifiedTransactions.add(signature);
-    console.log('✅ Payment verified successfully:', signature);
-
-    // Set a secure cookie for future requests (valid for 24 hours)
     const response = NextResponse.next();
-    response.cookies.set('solana_payment_verified', 'true', {
+    response.cookies.set('solana_payment_verified', signature, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -661,7 +645,6 @@ export default async function proxy(request: NextRequest) {
       path: '/',
     });
 
-    console.log('✅ Payment cookie set, granting access');
     return response;
   } catch (error) {
     console.error('Payment verification error:', error);

@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Connection } from '@solana/web3.js';
 
-const USDC_DEVNET_MINT = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';
 const RPC_ENDPOINT = 'https://api.devnet.solana.com';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    console.log('Facilitator verify request:', body);
-
     const { payment, paymentRequirements } = body;
 
     if (!payment || !paymentRequirements) {
@@ -28,14 +25,6 @@ export async function POST(request: NextRequest) {
     }
 
     const { signature, from, to, amount, token } = payload;
-
-    console.log('Verifying Solana transaction:', {
-      signature,
-      from,
-      to,
-      amount,
-      token,
-    });
 
     // Validate against payment requirements
     if (to !== paymentRequirements.payTo) {
@@ -67,8 +56,7 @@ export async function POST(request: NextRequest) {
       transaction = await connection.getTransaction(signature, {
         maxSupportedTransactionVersion: 0,
       });
-    } catch (error) {
-      console.error('Error fetching transaction:', error);
+    } catch {
       return NextResponse.json(
         { isValid: false, reason: 'Transaction not found' },
         { status: 200 }
@@ -90,8 +78,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ Transaction verified successfully');
-
     // Return x402 verification response
     return NextResponse.json(
       {
@@ -100,8 +86,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 200 }
     );
-  } catch (error) {
-    console.error('Facilitator verify error:', error);
+  } catch {
     return NextResponse.json(
       { isValid: false, reason: 'Internal server error' },
       { status: 500 }
