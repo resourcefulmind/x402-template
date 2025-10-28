@@ -1,14 +1,14 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import transactionStorage from './lib/transaction-storage';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import transactionStorage from "./lib/transaction-storage";
 
-const USDC_DEVNET_MINT = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';
-const TREASURY_ADDRESS = 'CmGgLQL36Y9ubtTsy2zmE46TAxwCBm66onZmPPhUWNqv';
-const REQUIRED_AMOUNT = '10000'; // 0.01 USDC in micro-units
-const FEE_PAYER = '2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4';
-const FACILITATOR_BASE_URL = process.env.FACILITATOR_URL || 'http://localhost:3000/api/facilitator';
+const USDC_DEVNET_MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+const TREASURY_ADDRESS = "CmGgLQL36Y9ubtTsy2zmE46TAxwCBm66onZmPPhUWNqv";
+const REQUIRED_AMOUNT = "10000"; // 0.01 USDC in micro-units
+const FEE_PAYER = "2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4";
+const FACILITATOR_BASE_URL =
+  process.env.FACILITATOR_URL || "http://localhost:3000/api/facilitator";
 
-// Custom Solana paywall HTML
 const customSolanaPaywallHtml = `
 <!DOCTYPE html>
 <html lang="en">
@@ -504,46 +504,46 @@ const customSolanaPaywallHtml = `
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  if (!pathname.startsWith('/protected')) {
+  if (!pathname.startsWith("/protected")) {
     return NextResponse.next();
   }
 
-  const paymentCookie = request.cookies.get('solana_payment_verified');
+  const paymentCookie = request.cookies.get("solana_payment_verified");
   if (paymentCookie?.value) {
     return NextResponse.next();
   }
 
-  const paymentHeader = request.headers.get('X-PAYMENT');
+  const paymentHeader = request.headers.get("X-PAYMENT");
 
   if (!paymentHeader) {
-    const accept = request.headers.get('Accept');
-    const userAgent = request.headers.get('User-Agent');
+    const accept = request.headers.get("Accept");
+    const userAgent = request.headers.get("User-Agent");
 
-    if (accept?.includes('text/html') && userAgent?.includes('Mozilla')) {
+    if (accept?.includes("text/html") && userAgent?.includes("Mozilla")) {
       return new NextResponse(customSolanaPaywallHtml, {
         status: 402,
-        headers: { 'Content-Type': 'text/html' },
+        headers: { "Content-Type": "text/html" },
       });
     }
 
     return NextResponse.json(
       {
         x402Version: 1,
-        error: 'Payment required',
+        error: "Payment required",
         accepts: [
           {
-            scheme: 'exact',
-            network: 'solana-devnet',
+            scheme: "exact",
+            network: "solana-devnet",
             maxAmountRequired: REQUIRED_AMOUNT,
             resource: `${request.nextUrl.protocol}//${request.nextUrl.host}${pathname}`,
-            description: 'Access to protected content',
-            mimeType: '',
+            description: "Access to protected content",
+            mimeType: "",
             payTo: TREASURY_ADDRESS,
             maxTimeoutSeconds: 60,
             asset: USDC_DEVNET_MINT,
             outputSchema: {
               input: {
-                type: 'http',
+                type: "http",
                 method: request.method,
                 discoverable: true,
               },
@@ -554,7 +554,7 @@ export default async function proxy(request: NextRequest) {
           },
         ],
       },
-      { status: 402, headers: { 'Content-Type': 'application/json' } }
+      { status: 402, headers: { "Content-Type": "application/json" } }
     );
   }
 
@@ -562,38 +562,38 @@ export default async function proxy(request: NextRequest) {
     const payment = JSON.parse(paymentHeader);
 
     if (!payment.payload || !payment.payload.signature) {
-      throw new Error('Invalid payment structure');
+      throw new Error("Invalid payment structure");
     }
 
     const { signature, from, to, amount } = payment.payload;
 
     if (await transactionStorage.has(signature)) {
       const response = NextResponse.next();
-      response.cookies.set('solana_payment_verified', signature, {
+      response.cookies.set("solana_payment_verified", signature, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
         maxAge: 86400, // 24 hours
-        path: '/',
+        path: "/",
       });
       return response;
     }
 
     const paymentRequirements = {
-      scheme: 'exact',
-      network: 'solana-devnet',
+      scheme: "exact",
+      network: "solana-devnet",
       maxAmountRequired: REQUIRED_AMOUNT,
       resource: `${request.nextUrl.protocol}//${request.nextUrl.host}${pathname}`,
-      description: 'Access to protected content',
+      description: "Access to protected content",
       payTo: TREASURY_ADDRESS,
       maxTimeoutSeconds: 60,
       asset: USDC_DEVNET_MINT,
     };
 
     const verifyResponse = await fetch(`${FACILITATOR_BASE_URL}/verify`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         payment,
@@ -602,7 +602,9 @@ export default async function proxy(request: NextRequest) {
     });
 
     if (!verifyResponse.ok) {
-      throw new Error(`Facilitator verification failed: ${verifyResponse.status}`);
+      throw new Error(
+        `Facilitator verification failed: ${verifyResponse.status}`
+      );
     }
 
     const verifyResult = await verifyResponse.json();
@@ -611,7 +613,7 @@ export default async function proxy(request: NextRequest) {
       return NextResponse.json(
         {
           x402Version: 1,
-          error: verifyResult.reason || 'Payment verification failed',
+          error: verifyResult.reason || "Payment verification failed",
           accepts: [],
         },
         { status: 402 }
@@ -619,13 +621,13 @@ export default async function proxy(request: NextRequest) {
     }
 
     await transactionStorage.add(signature, { from, to, amount });
-    console.log('Payment verified successfully:', signature);
+    console.log("Payment verified successfully:", signature);
 
     try {
       await fetch(`${FACILITATOR_BASE_URL}/settle`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           transactionId: verifyResult.transactionId,
@@ -637,21 +639,24 @@ export default async function proxy(request: NextRequest) {
     }
 
     const response = NextResponse.next();
-    response.cookies.set('solana_payment_verified', signature, {
+    response.cookies.set("solana_payment_verified", signature, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       maxAge: 86400, // 24 hours
-      path: '/',
+      path: "/",
     });
 
     return response;
   } catch (error) {
-    console.error('Payment verification error:', error);
+    console.error("Payment verification error:", error);
     return NextResponse.json(
       {
         x402Version: 1,
-        error: error instanceof Error ? error.message : 'Payment verification failed',
+        error:
+          error instanceof Error
+            ? error.message
+            : "Payment verification failed",
         accepts: [],
       },
       { status: 402 }
@@ -660,5 +665,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/protected/:path*'],
+  matcher: ["/protected/:path*"],
 };

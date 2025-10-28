@@ -15,7 +15,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Extract Solana payment data
     const { payload } = payment;
     if (!payload || !payload.signature) {
       return NextResponse.json(
@@ -24,9 +23,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { signature, from, to, amount, token } = payload;
+    const { signature, to, amount, token } = payload;
 
-    // Validate against payment requirements
     if (to !== paymentRequirements.payTo) {
       return NextResponse.json(
         { isValid: false, reason: 'Invalid payTo address' },
@@ -70,7 +68,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if transaction was successful
     if (transaction.meta?.err) {
       return NextResponse.json(
         { isValid: false, reason: 'Transaction failed on-chain' },
@@ -78,7 +75,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Return x402 verification response
     return NextResponse.json(
       {
         isValid: true,
