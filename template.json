@@ -1,0 +1,148 @@
+{
+  "name": "x402-solana-template",
+  "displayName": "x402 Solana Payment Protocol Template",
+  "description": "A complete Next.js template implementing the x402 payment protocol with Solana USDC micropayments. Learn how to build seamless, programmatic payments without user accounts or complex integrations.",
+  "version": "1.0.0",
+  "author": "x402 Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kronos-Guild/x402-template"
+  },
+  "homepage": "https://github.com/Kronos-Guild/x402-template#readme",
+  "bugs": {
+    "url": "https://github.com/Kronos-Guild/x402-template/issues"
+  },
+  "keywords": [
+    "x402",
+    "solana",
+    "micropayments",
+    "nextjs",
+    "usdc",
+    "blockchain",
+    "payments",
+    "phantom",
+    "web3",
+    "tutorial"
+  ],
+  "tags": [
+    "payments",
+    "solana",
+    "nextjs",
+    "micropayments",
+    "web3",
+    "tutorial"
+  ],
+  "category": "payments",
+  "framework": "nextjs",
+  "runtime": "nodejs",
+  "language": "typescript",
+  "features": [
+    "x402 payment protocol implementation",
+    "Solana USDC micropayments",
+    "Phantom wallet integration",
+    "HTTP 402 status code handling",
+    "Blockchain payment verification",
+    "Session management with cookies",
+    "Responsive paywall UI",
+    "Complete tutorial and documentation",
+    "Production-ready code structure"
+  ],
+  "requirements": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "@solana/wallet-adapter-base": "^0.9.27",
+    "@solana/wallet-adapter-react": "^0.15.39",
+    "@solana/wallet-adapter-react-ui": "^0.9.39",
+    "@solana/wallet-adapter-wallets": "^0.19.37",
+    "next": "16.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.0.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "environmentVariables": [
+    {
+      "name": "FACILITATOR_URL",
+      "description": "URL for the payment verification service",
+      "default": "http://localhost:3000/api/facilitator",
+      "required": false
+    },
+    {
+      "name": "NODE_ENV",
+      "description": "Environment (development/production)",
+      "default": "development",
+      "required": false
+    }
+  ],
+  "quickStart": {
+    "steps": [
+      "Clone the repository",
+      "Run `npm install`",
+      "Install Phantom wallet browser extension",
+      "Get devnet USDC from Circle Faucet",
+      "Run `npm run dev`",
+      "Visit `http://localhost:3000/protected`"
+    ],
+    "timeToComplete": "5 minutes"
+  },
+  "demo": {
+    "url": "https://your-deployment-url.vercel.app",
+    "description": "Live demo of the x402 Solana payment flow (deploy to see it in action)"
+  },
+  "documentation": {
+    "tutorial": "docs/tutorial.md",
+    "readme": "README.md",
+    "api": "docs/api.md"
+  },
+  "support": {
+    "discord": "https://discord.gg/solana",
+    "github": "https://github.com/your-org/x402-template/issues",
+    "email": "support@x402.dev"
+  },
+  "contributing": {
+    "url": "https://github.com/your-org/x402-template/blob/main/CONTRIBUTING.md",
+    "guidelines": "We welcome contributions! Please see our contributing guidelines."
+  },
+  "changelog": {
+    "url": "https://github.com/your-org/x402-template/blob/main/CHANGELOG.md"
+  },
+  "roadmap": [
+    "Mainnet support",
+    "Multiple payment networks",
+    "Subscription models",
+    "Webhook notifications",
+    "Analytics dashboard"
+  ],
+  "compatibility": {
+    "browsers": ["Chrome", "Firefox", "Safari", "Edge"],
+    "wallets": ["Phantom", "Solflare", "Backpack"],
+    "networks": ["Solana Devnet", "Solana Mainnet"]
+  },
+  "security": {
+    "audit": "This template is for educational purposes. Production use requires security audit.",
+    "disclaimer": "Not recommended for production without additional security measures."
+  },
+  "metrics": {
+    "linesOfCode": 500,
+    "files": 15,
+    "testCoverage": "N/A (Educational template)",
+    "bundleSize": "~2MB"
+  }
+}

@@ -1,31 +1,580 @@
-# Learning x402: Solana Payment Protocol Guide
+# x402 Solana Payment Protocol Template
 
-**A hands-on educational project to understand the x402 payment protocol using Solana and USDC.**
+**A complete Next.js template implementing the x402 payment protocol with Solana USDC micropayments.**
 
-> ⚠️ **Important:** This is a **learning guide and demonstration**, NOT a production-ready implementation. Use this to understand how x402 works, then build your own production system with proper infrastructure.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-org/x402-template)
+[![Solana](https://img.shields.io/badge/Solana-14F195?style=flat&logo=solana&logoColor=white)](https://solana.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-## Table of Contents
+> **Learn how to build seamless, programmatic payments without user accounts or complex integrations using the x402 protocol and Solana.**
 
-- [What is x402?](#what-is-x402)
-- [Why x402 Matters](#why-x402-matters)
-- [How x402 Works](#how-x402-works)
-- [Our Implementation](#our-implementation)
-- [Code Walkthrough](#code-walkthrough)
-- [Learning Exercises](#learning-exercises)
-- [What This Project Is](#what-this-project-is)
-- [What This Project Is NOT](#what-this-project-is-not)
-- [Getting Started](#getting-started)
+## 🚀 Quick Start
 
----
+Get up and running in 5 minutes:
 
-## What is x402?
+```bash
+# Clone and install
+git clone https://github.com/your-org/x402-template
+cd x402-template
+npm install
 
-**x402** is an open payment protocol that uses HTTP status code **402 "Payment Required"** to enable seamless, programmatic payments over the internet.
+# Get test USDC
+# 1. Install Phantom wallet (https://phantom.app/)
+# 2. Switch to Devnet in settings
+# 3. Visit https://faucet.circle.com/ and request USDC
+
+# Run the development server
+npm run dev
+
+# Visit http://localhost:3000/protected
+```
+
+**That's it!** You'll see the x402 paywall in action. Connect your wallet, pay 0.01 USDC, and access protected content.
+
+## 📖 What is x402?
+
+x402 is an open payment protocol that uses HTTP status code **402 "Payment Required"** to enable seamless, programmatic payments over the internet.
 
 ### The Problem x402 Solves
 
 Traditional payment systems require:
 - 🔑 User accounts and authentication
+- 🔐 API keys and complex authorization  
+- 💳 Payment provider integrations
+- 🧾 Subscription management
+
+**x402 enables payments without any of this complexity.**
+
+### The x402 Vision
+
+```
+Client: "Give me this resource"
+Server: "402 Payment Required - send 0.01 USDC to this address"
+Client: *makes payment* "Here's proof"
+Server: "Verified! Here's your resource"
+```
+
+No accounts. No authentication. Just pay and access.
+
+## 🏗️ How It Works
+
+Our implementation demonstrates the complete x402 flow:
+
+1. **User requests protected content** → Server responds with `402 Payment Required`
+2. **User connects Phantom wallet** → Beautiful paywall UI appears
+3. **User pays 0.01 USDC** → Transaction sent to Solana blockchain
+4. **Server verifies payment** → Checks transaction on-chain
+5. **Access granted** → User sees protected content
+
+## 🛠️ Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                         Browser                             │
+│  ┌──────────────┐           ┌──────────────┐                │
+│  │ Phantom      │           │ Paywall UI   │                │
+│  │ Wallet       │◄─────────►│ (HTML)       │                │
+│  └──────────────┘           └──────────────┘                │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+                         │ HTTP + X-PAYMENT header
+                         │
+┌────────────────────────▼────────────────────────────────────┐
+│                     Next.js Server                          │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ proxy.ts (Middleware)                                │   │
+│  │ • Checks for payment cookie                          │   │
+│  │ • Returns 402 if no payment                          │   │
+│  │ • Verifies X-PAYMENT header                          │   │
+│  └────────────┬─────────────────────────────────────────┘   │
+│               │                                             │
+│  ┌────────────▼─────────────────────────────────────────┐   │
+│  │ app/api/facilitator/verify/route.ts                  │   │
+│  │ • Validates payment parameters                       │   │
+│  │ • Fetches transaction from Solana                    │   │
+│  │ • Verifies transaction succeeded                     │   │
+│  └────────────┬─────────────────────────────────────────┘   │
+└───────────────┼─────────────────────────────────────────────┘
+                │
+                │ RPC calls
+                │
+┌───────────────▼──────────────────────────────────────────────┐
+│              Solana Blockchain (Devnet)                      │
+│  • USDC transfer transactions                                │
+│  • Immutable payment proof                                   │
+└──────────────────────────────────────────────────────────────┘
+```
+
+## 📁 Project Structure
+
+```
+x402-template/
+├── lib/
+│   ├── x402-config.ts          # ⚙️  Configuration
+│   ├── x402-responses.ts       # 📄 402 responses
+│   ├── x402-verification.ts    # ✅ Payment verification
+│   ├── transaction-storage.ts  # 💾 Storage layer
+│   └── paywall-template.ts     # 🎨 HTML paywall UI
+├── app/
+│   ├── api/facilitator/
+│   │   ├── verify/route.ts     # 🔍 Blockchain verification
+│   │   ├── settle/route.ts     # 💰 Settlement (optional)
+│   │   └── supported/route.ts  # 📋 Supported methods
+│   ├── protected/page.tsx      # 🔒 Protected content
+│   └── page.tsx                # 🏠 Public homepage
+├── proxy.ts                    # 🛡️  x402 middleware (71 lines!)
+├── .env.example               # 🔧 Environment variables
+├── template.json              # 📋 Solana Foundation metadata
+└── README.md                  # 📖 This guide
+```
+
+## 🚀 Deployment
+
+### Deploy to Vercel
+
+1. **Push to GitHub**:
+```bash
+git add .
+git commit -m "Add x402 Solana implementation"
+git push origin main
+```
+
+2. **Deploy on Vercel**:
+   - Connect your GitHub repo
+   - Vercel will auto-detect Next.js
+   - Deploy with default settings
+
+3. **Update Configuration** (optional):
+   - Set `FACILITATOR_URL` to your production domain
+   - Consider using a production RPC endpoint
+
+### Environment Variables
+
+Copy `.env.example` to `.env.local` and customize:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `FACILITATOR_URL` | Payment verification service URL | `http://localhost:3000/api/facilitator` |
+| `NODE_ENV` | Environment (development/production) | `development` |
+
+## 🎓 Learning Resources
+
+### Complete Tutorial
+Read our comprehensive tutorial: [`docs/tutorial.md`](docs/tutorial.md)
+
+### Key Concepts
+
+- **HTTP 402 Status Code** - Standard "Payment Required" response
+- **Payment Requirements** - Tells client exactly how to pay
+- **Payment Proof** - Blockchain transaction signature as proof
+- **On-Chain Verification** - Server verifies payment on Solana
+- **Session Management** - Secure cookies for access control
+
+### Learning Exercises
+
+1. **Change the Price** - Edit `lib/x402-config.ts`
+2. **Customize the Paywall** - Modify `lib/paywall-template.ts`
+3. **Add New Protected Routes** - Create new pages in `/protected/`
+4. **Track Analytics** - Add payment logging
+5. **Different Prices per Route** - Dynamic pricing based on path
+
+## 🔧 Development
+
+### Prerequisites
+
+- Node.js 18+
+- [Phantom Wallet](https://phantom.app/) browser extension
+- Solana devnet USDC from [Circle Faucet](https://faucet.circle.com/)
+
+### Available Scripts
+
+```bash
+npm run dev      # Start development server
+npm run build    # Build for production
+npm run start    # Start production server
+npm run lint     # Run ESLint
+```
+
+### Testing the Flow
+
+1. Visit `http://localhost:3000/protected`
+2. See the 402 paywall
+3. Click "Connect Phantom Wallet"
+4. Approve the connection
+5. Click "Pay $0.01 USDC"
+6. Approve the transaction in Phantom
+7. Wait for confirmation
+8. Access granted!
+
+## 🏭 Production Considerations
+
+While this template works great for learning, production systems need:
+
+- **Distributed storage** (Redis/DynamoDB instead of file storage)
+- **Rate limiting** and abuse prevention
+- **Monitoring** and error tracking
+- **Multiple payment networks** (Ethereum, Bitcoin)
+- **Refund mechanisms** and dispute resolution
+
+## 🤝 Contributing
+
+We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md).
+
+## 📄 License
+
+MIT License - Use this freely for learning and experimentation.
+
+## 🔗 Links
+
+- [x402 Protocol Specification](https://github.com/coinbase/x402)
+- [Solana Documentation](https://docs.solana.com/)
+- [Phantom Wallet](https://phantom.app/)
+- [Circle USDC Faucet](https://faucet.circle.com/)
+
+---
+
+## 📚 Deep Dive: Understanding x402
+
+<details>
+<summary>Click to expand detailed x402 explanation</summary>
+
+### The x402 Protocol Flow
+
+```
+┌─────────┐                                           ┌─────────┐
+│ Client  │                                           │ Server  │
+└────┬────┘                                           └────┬────┘
+     │                                                      │
+     │ 1. GET /protected                                    │
+     ├─────────────────────────────────────────────────────►│
+     │                                                      │
+     │ 2. 402 Payment Required                              │
+     │    {                                                 │
+     │      "accepts": [{                                   │
+     │        "network": "solana-devnet",                   │
+     │        "amount": "10000",                            │
+     │        "payTo": "CmGg..."                            │
+     │      }]                                              │
+     │    }                                                 │
+     │◄─────────────────────────────────────────────────────┤
+     │                                                      │
+     │ 3. Make payment on Solana                            │
+     │    (gets transaction signature)                      │
+     │                                                      │
+     │ 4. GET /protected                                    │
+     │    X-PAYMENT: {                                      │
+     │      "payload": {                                    │
+     │        "signature": "5yG8...",                       │
+     │        "from": "wallet...",                          │
+     │        "to": "CmGg...",                              │
+     │        "amount": "10000"                             │
+     │      }                                               │
+     │    }                                                 │
+     ├─────────────────────────────────────────────────────►│
+     │                                                      │
+     │ 5. Verify on blockchain                              │
+     │      (Solana RPC)                                    │
+     │                                                      │
+     │ 6. 200 OK + Resource                                 │
+     │    Set-Cookie: payment_verified=5yG8...              │
+     │◄─────────────────────────────────────────────────────┤
+     │                                                      │
+```
+
+### Key Components
+
+1. **402 Response** - Server tells client what payment is needed
+2. **Payment Header** - Client sends proof of payment via `X-PAYMENT`
+3. **Verification** - Server verifies payment on blockchain
+4. **Session** - Server remembers verified payments (optional)
+
+### Understanding Facilitators
+
+A **facilitator** is a service that handles the complex task of verifying payments across different blockchains. Think of it as a specialized payment verification microservice.
+
+**Why Do We Need Facilitators?**
+
+- Different blockchains have different APIs (Solana, Ethereum, Bitcoin)
+- Each network requires specific RPC calls and data parsing
+- Payment verification logic is complex and error-prone
+- Servers shouldn't need blockchain expertise to accept payments
+
+**Our Facilitator Implementation:**
+
+- **`/api/facilitator/supported`** - Discovery endpoint
+- **`/api/facilitator/verify`** - Payment verification
+- **`/api/facilitator/settle`** - Optional settlement
+
+### Code Walkthrough
+
+Let's trace a complete payment flow through our code:
+
+**Step 1: User Requests Protected Content**
+```typescript
+// proxy.ts
+export default async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  if (!pathname.startsWith("/protected")) {
+    return NextResponse.next(); // Not a protected route
+  }
+
+  const paymentCookie = request.cookies.get(X402_CONFIG.COOKIE_NAME);
+  if (paymentCookie?.value) {
+    const isValid = await verifyCookieSignature(paymentCookie.value);
+    if (isValid) {
+      return NextResponse.next(); // Already paid, grant access
+    }
+  }
+  
+  // No valid payment found...
+}
+```
+
+**Step 2: Server Returns 402 Payment Required**
+```typescript
+// lib/x402-responses.ts
+export function create402Response(request: NextRequest): NextResponse {
+  // Browser gets HTML paywall
+  if (accept?.includes("text/html") && userAgent?.includes("Mozilla")) {
+    const response = new NextResponse(solanaPaywallHtml, {
+      status: 402,
+      headers: { "Content-Type": "text/html" },
+    });
+    return response;
+  }
+
+  // API clients get JSON with payment requirements
+  const response = NextResponse.json({
+    x402Version: 1,
+    error: "Payment required",
+    accepts: [{
+      scheme: "exact",
+      network: "solana-devnet",
+      maxAmountRequired: X402_CONFIG.REQUIRED_AMOUNT,
+      payTo: X402_CONFIG.TREASURY_ADDRESS,
+      asset: X402_CONFIG.USDC_DEVNET_MINT,
+    }],
+  }, { status: 402 });
+  
+  return response;
+}
+```
+
+**Step 3: Client Makes Payment on Solana**
+```javascript
+// lib/paywall-template.ts
+async function makePayment() {
+  // 1. Connect to Phantom wallet
+  const walletProvider = window.phantom?.solana;
+  const response = await walletProvider.connect();
+  const walletAddress = response.publicKey.toString();
+
+  // 2. Create USDC transfer transaction
+  const transaction = new solanaWeb3.Transaction();
+  const transferInstruction = createTransferCheckedInstruction(
+    senderTokenAccount,  // User's USDC account
+    usdcMint,
+    treasuryTokenAccount, // Our treasury
+    senderPubkey,        // User's wallet
+    10000,               // 0.01 USDC
+    6                    // USDC decimals
+  );
+  transaction.add(transferInstruction);
+
+  // 3. User signs and sends transaction
+  const { signature } = await walletProvider.signAndSendTransaction(transaction);
+
+  // 4. Wait for confirmation
+  await connection.confirmTransaction(signature, 'finalized');
+
+  // 5. Send payment proof to server
+  const paymentData = {
+    x402Version: 1,
+    scheme: 'exact',
+    network: 'solana-devnet',
+    payload: {
+      signature: signature,
+      from: walletAddress,
+      to: TREASURY_ADDRESS,
+      amount: "10000",
+      token: USDC_DEVNET_MINT
+    }
+  };
+
+  // Retry original request with payment proof
+  const response = await fetch(window.location.href, {
+    method: 'GET',
+    headers: {
+      'X-PAYMENT': JSON.stringify(paymentData)
+    }
+  });
+}
+```
+
+**Step 4: Server Verifies Payment**
+```typescript
+// app/api/facilitator/verify/route.ts
+export async function POST(request: NextRequest) {
+  const { payment, paymentRequirements } = await request.json();
+  const { signature, to, amount, token } = payment.payload;
+
+  // Validate payment matches requirements
+  if (to !== paymentRequirements.payTo) {
+    return NextResponse.json({ isValid: false, reason: 'Invalid payTo address' });
+  }
+
+  // Fetch transaction from Solana
+  const connection = new Connection('https://api.devnet.solana.com');
+  const transaction = await connection.getTransaction(signature);
+
+  if (!transaction || transaction.meta?.err) {
+    return NextResponse.json({ isValid: false, reason: 'Transaction failed' });
+  }
+
+  return NextResponse.json({ isValid: true, transactionId: signature });
+}
+```
+
+**Step 5: Grant Access with Session**
+```typescript
+// proxy.ts (continued)
+const result = await verifyPayment(payment, resource);
+
+if (!result.isValid) {
+  return create402Error(result.reason || "Payment verification failed");
+}
+
+// Payment verified! Set cookie and grant access
+const response = NextResponse.next();
+response.cookies.set(X402_CONFIG.COOKIE_NAME, result.signature!, {
+  httpOnly: true,           // JavaScript can't access
+  secure: isProduction,     // HTTPS only in production
+  sameSite: "lax",          // CSRF protection
+  maxAge: 86400,            // 24 hours
+  path: "/",
+});
+
+return response; // Grants access to protected content
+```
+
+### Learning Exercises
+
+**Beginner:**
+1. **Change the Price** - Edit `lib/x402-config.ts`
+2. **Customize the Paywall** - Edit `lib/paywall-template.ts`
+3. **Add a New Protected Route** - Create `app/premium/page.tsx`
+
+**Intermediate:**
+4. **Track Payment Analytics** - Add logging to `lib/x402-verification.ts`
+5. **Different Prices for Different Routes** - Modify `proxy.ts`
+6. **Add Payment Expiry** - Modify `lib/transaction-storage.ts`
+
+**Advanced:**
+7. **Implement Mainnet Support** - Add mainnet configuration
+8. **Build Redis Storage** - Replace `lib/transaction-storage.ts`
+9. **Add Webhook Notifications** - Create `/api/webhooks` endpoint
+
+### What This Project Is
+
+✅ **An Educational Tool**
+- Learn x402 protocol concepts
+- Understand Solana payments
+- See blockchain verification in action
+- Study clean TypeScript architecture
+
+✅ **A Working Demonstration**
+- Complete payment flow end-to-end
+- Real Solana transactions on devnet
+- Functional Phantom wallet integration
+- Verifiable on Solana Explorer
+
+✅ **A Starting Point**
+- Clean, modular codebase (71 line middleware!)
+- Well-documented and commented
+- Easy to understand and modify
+- Foundation for your own system
+
+### What This Project Is NOT
+
+❌ **Not Production Infrastructure**
+- Uses file-based storage (single server only)
+- No Redis or distributed caching
+- No database for transaction history
+- Will lose data on restart
+
+❌ **Not Battle-Tested**
+- No load testing or performance optimization
+- Not designed for high traffic
+- Single point of failure (facilitator)
+- No monitoring or observability
+
+❌ **Not Feature-Complete**
+- No refund mechanism
+- No subscription support
+- No payment disputes
+- No webhook notifications
+- No admin dashboard
+
+### Going to Production
+
+If you want to build a real x402 system, you'll need:
+
+**Infrastructure:**
+- Redis or DynamoDB for distributed storage
+- PostgreSQL for transaction history
+- Load balancer for multiple server instances
+- CDN for static assets
+- Queue system (Bull, SQS) for async processing
+
+**Security:**
+- Rate limiting (per IP, per wallet)
+- DDoS protection (Cloudflare, etc.)
+- Request signing/verification
+- Comprehensive audit logging
+- Key management system
+- Security audit by professionals
+
+**Monitoring:**
+- Error tracking (Sentry, DataDog)
+- Performance monitoring (New Relic)
+- Blockchain monitoring (failed transactions)
+- Alert system (PagerDuty, OpsGenie)
+- Analytics dashboard
+
+**Features:**
+- Multiple payment networks
+- Multiple tokens/currencies
+- Refund mechanism
+- Dispute resolution
+- Webhook notifications
+- Admin dashboard
+- Customer support system
+
+### Resources
+
+**x402 Protocol:**
+- [x402 GitHub](https://github.com/coinbase/x402) - Official specification
+- [x402 Documentation](https://docs.payai.network/x402/introduction) - PayAI docs
+- [HTTP 402 Status Code](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/402) - MDN reference
+
+**Solana:**
+- [Solana Documentation](https://docs.solana.com/) - Official docs
+- [Solana Cookbook](https://solanacookbook.com/) - Practical guides
+- [Solana Web3.js](https://solana-labs.github.io/solana-web3.js/) - JavaScript SDK
+- [Solana Explorer](https://explorer.solana.com/) - View transactions
+
+**Tools:**
+- [Phantom Wallet](https://phantom.app/) - Solana wallet
+- [Circle USDC Faucet](https://faucet.circle.com/) - Get test USDC
+- [Solana Faucet](https://faucet.solana.com/) - Get test SOL
+
+</details>
 - 🔐 API keys and complex authorization
 - 💳 Payment provider integrations
 - 🧾 Subscription management
